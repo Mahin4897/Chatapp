@@ -1,15 +1,17 @@
-dev: uv run python manage.py runserver
+migrate:
+    uv run python manage.py migrate
 
-dev0: uv run python manage.py runserver 0.0.0.0:8000
+makemigrations:
+    uv run python manage.py makemigrations
 
-migrate: uv run python manage.py migrate
+superuser:
+    uv run python manage.py createsuperuser
 
-makemigrations: uv run python manage.py makemigrations
+shell:
+    uv run python manage.py shell
 
-superuser: uv run python manage.py createsuperuser
+test:
+    uv run python manage.py test
 
-shell: uv run python manage.py shell
-
-test: uv run python manage.py test
-
-app name: uv run python manage.py startapp {{name}}
+app name:
+    uv run python manage.py startapp {{ name }}
