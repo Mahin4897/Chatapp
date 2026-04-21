@@ -1,0 +1,48 @@
+from rest_framework import serializers
+from .models import Room, Message
+from django.contrib.auth import get_user_model
+
+User = get_user_model()
+
+
+class MessageSerializer(serializers.ModelSerializer):
+    sender_email = serializers.CharField(source="sender.email", read_only=True)
+
+    class Meta:
+        model = Message
+        fields = ["id", "room", "sender", "sender_email", "content", "timestamp"]
+        read_only_fields = ["id", "sender", "timestamp"]
+
+
+class RoomSerializer(serializers.ModelSerializer):
+    members_emails = serializers.SerializerMethodField()
+
+    class Meta:
+        model = Room
+        fields = [
+            "id",
+            "name",
+            "description",
+            "members",
+            "members_emails",
+            "created_at",
+        ]
+        read_only_fields = ["id", "created_at"]
+
+    def get_members_emails(self, obj):
+        return [member.email for member in obj.members.all()]
+
+    def perform_create(self, serializer):
+        room = serializer.save()
+        room.members.set([self.request.user])
+
+
+class PrivateRoomCreateSerializer(serializers.Serializer):
+    user_id = serializers.IntegerField()
+
+
+class GroupRoomCreateSerializer(serializers.Serializer):
+    name = serializers.CharField(max_length=255)
+    description = serializers.CharField(required=False, allow_blank=True)
+
+    members = serializers.PrimaryKeyRelatedField(queryset=User.objects.all(), many=True)

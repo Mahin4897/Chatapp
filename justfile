@@ -1,3 +1,9 @@
+dev:
+    uv run python manage.py runserver
+
+dev0:
+    uv run python manage.py runserver 0.0.0.0:8000
+
 migrate:
     uv run python manage.py migrate
 

@@ -1,7 +1,6 @@
 from dj_rest_auth.registration.serializers import RegisterSerializer
 from rest_framework import serializers
 from .models import CustomUser
-from django.utils import timezone
 
 
 class CustomRegisterSerializer(RegisterSerializer):
