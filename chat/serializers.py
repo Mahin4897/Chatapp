@@ -16,6 +16,7 @@ class MessageSerializer(serializers.ModelSerializer):
 
 class RoomSerializer(serializers.ModelSerializer):
     members_emails = serializers.SerializerMethodField()
+    messages = serializers.SerializerMethodField()
 
     class Meta:
         model = Room
@@ -25,6 +26,7 @@ class RoomSerializer(serializers.ModelSerializer):
             "description",
             "members",
             "members_emails",
+            "messages",
             "created_at",
         ]
         read_only_fields = ["id", "created_at"]
@@ -32,9 +34,10 @@ class RoomSerializer(serializers.ModelSerializer):
     def get_members_emails(self, obj):
         return [member.email for member in obj.members.all()]
 
-    def perform_create(self, serializer):
-        room = serializer.save()
-        room.members.set([self.request.user])
+    def get_messages(self, obj):
+        # last 50 messages (important for performance)
+        msgs = obj.messages.all().order_by("-timestamp")[:50]
+        return MessageSerializer(msgs, many=True).data
 
 
 class PrivateRoomCreateSerializer(serializers.Serializer):

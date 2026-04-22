@@ -1,7 +1,12 @@
 from dj_rest_auth.views import LogoutView
 from dj_rest_auth.registration.views import RegisterView
-from .serializers import CustomRegisterSerializer, ChangePasswordSerializer
-from rest_framework.generics import UpdateAPIView
+from .serializers import (
+    CustomRegisterSerializer,
+    ChangePasswordSerializer,
+    CustomUserSerializer,
+)
+from rest_framework import filters
+from rest_framework.generics import UpdateAPIView, ListAPIView
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework import status
@@ -47,3 +52,11 @@ class ChangePasswordView(UpdateAPIView):
             )
 
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+
+
+class UserListView(ListAPIView):
+    queryset = CustomUser.objects.all()
+    serializer_class = CustomUserSerializer
+    permission_classes = [IsAuthenticated]
+    filter_backends = [filters.SearchFilter]
+    search_fields = ["username", "email", "first_name", "last_name"]

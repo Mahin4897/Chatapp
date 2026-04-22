@@ -14,7 +14,7 @@ class ChatConsumer(AsyncWebsocketConsumer):
 
         # 1. AUTH CHECK
         if self.user is None or isinstance(self.user, AnonymousUser):
-            await self.close()
+            await self.close(code=4001)  # Custom auth error code
             return
 
         # 2. ROOM CHECK
