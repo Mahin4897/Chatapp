@@ -1,9 +1,10 @@
-from rest_framework.viewsets import ReadOnlyModelViewSet
-from .models import Room
+from rest_framework.viewsets import ReadOnlyModelViewSet, ModelViewSet
+from .models import Room, Media
 from .serializers import (
     RoomSerializer,
     GroupRoomCreateSerializer,
     PrivateRoomCreateSerializer,
+    MediaSerializer,
 )
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.generics import GenericAPIView
@@ -78,3 +79,12 @@ class PrivateRoomAPIView(GenericAPIView):
         room = get_or_create_private_room(request.user, other_user)
 
         return Response({"room_id": room.id})
+
+
+class MediaViewset(ModelViewSet):
+    queryset = Media.objects.all()
+    serializer_class = MediaSerializer
+    permission_classes = [IsAuthenticated]
+
+    def perform_create(self, serializer):
+        serializer.save(uploaded_by=self.request.user)

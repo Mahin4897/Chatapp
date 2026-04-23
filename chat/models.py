@@ -14,12 +14,19 @@ class Room(models.Model):
         return self.name
 
 
+class Media(models.Model):
+    file = models.FileField(upload_to="chat_media/")
+    uploaded_by = models.ForeignKey("users.CustomUser", on_delete=models.CASCADE)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+
 class Message(models.Model):
     room = models.ForeignKey(Room, related_name="messages", on_delete=models.CASCADE)
     sender = models.ForeignKey(
         "users.CustomUser", related_name="sent_messages", on_delete=models.CASCADE
     )
     content = models.TextField()
+    media = models.ForeignKey(Media, on_delete=models.SET_NULL, null=True, blank=True)
     timestamp = models.DateTimeField(auto_now_add=True)
 
     def __str__(self):

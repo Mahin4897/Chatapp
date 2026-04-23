@@ -1,17 +1,33 @@
 from rest_framework import serializers
-from .models import Room, Message
+from .models import Room, Message, Media
 from django.contrib.auth import get_user_model
 
 User = get_user_model()
 
 
+class MediaSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Media
+        fields = "__all__"
+        read_only_fields = ["id", "uploaded_by", "uploaded_at"]
+
+
 class MessageSerializer(serializers.ModelSerializer):
     sender_email = serializers.CharField(source="sender.email", read_only=True)
+    media = MediaSerializer(read_only=True)
 
     class Meta:
         model = Message
-        fields = ["id", "room", "sender", "sender_email", "content", "timestamp"]
-        read_only_fields = ["id", "sender", "timestamp"]
+        fields = [
+            "id",
+            "room",
+            "sender",
+            "sender_email",
+            "content",
+            "timestamp",
+            "media",
+        ]
+        read_only_fields = ["id", "sender", "timestamp", "media"]
 
 
 class RoomSerializer(serializers.ModelSerializer):

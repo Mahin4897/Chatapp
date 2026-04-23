@@ -3,7 +3,7 @@ from channels.generic.websocket import AsyncWebsocketConsumer
 from django.contrib.auth.models import AnonymousUser
 from asgiref.sync import sync_to_async
 
-from .models import Room, Message
+from .models import Room, Message, Media
 
 
 class ChatConsumer(AsyncWebsocketConsumer):
@@ -12,54 +12,72 @@ class ChatConsumer(AsyncWebsocketConsumer):
         self.room_group_name = f"chat_{self.room_id}"
         self.user = self.scope["user"]
 
-        # 1. AUTH CHECK
+        # AUTH
         if self.user is None or isinstance(self.user, AnonymousUser):
-            await self.close(code=4001)  # Custom auth error code
+            await self.close(code=4001)
             return
 
-        # 2. ROOM CHECK
+        # ROOM PERMISSION
         is_member = await self.is_room_member(self.room_id, self.user.id)
-
         if not is_member:
             await self.close()
             return
 
-        # 3. JOIN ROOM GROUP
         await self.channel_layer.group_add(self.room_group_name, self.channel_name)
-
         await self.accept()
 
     async def disconnect(self, close_code):
         await self.channel_layer.group_discard(self.room_group_name, self.channel_name)
 
-    # RECEIVE MESSAGE FROM CLIENT
+    # -------------------------
+    # RECEIVE FROM FRONTEND
+    # -------------------------
     async def receive(self, text_data):
-        data = json.loads(text_data)
-        message = data.get("message")
+        try:
+            data = json.loads(text_data)
+        except:
+            return  # ignore bad payload
 
-        if not message:
+        message = data.get("message")
+        media_id = data.get("media_id")
+
+        # nothing sent
+        if not message and not media_id:
             return
 
-        # save message to DB
-        saved_message = await self.save_message(self.room_id, self.user, message)
+        # validate media if exists
+        media = None
+        if media_id:
+            media = await self.get_media(media_id)
+            if not media:
+                return  # invalid media
 
-        # broadcast to group
+        # save message
+        saved_message = await self.save_message(self.room_id, self.user, message, media)
+
+        # broadcast
         await self.channel_layer.group_send(
             self.room_group_name,
             {
                 "type": "chat_message",
-                "message": message,
+                "message": saved_message.content,
+                "media_url": saved_message.media.file.url
+                if saved_message.media
+                else None,
                 "sender": self.user.email,
                 "message_id": saved_message.id,
+                "timestamp": str(saved_message.timestamp),
             },
         )
 
-    # SEND MESSAGE TO WEBSOCKET
+    # -------------------------
+    # SEND TO CLIENT
+    # -------------------------
     async def chat_message(self, event):
         await self.send(text_data=json.dumps(event))
 
     # -------------------------
-    # DB OPERATIONS (SYNC WRAPS)
+    # DB OPERATIONS
     # -------------------------
 
     @sync_to_async
@@ -67,7 +85,13 @@ class ChatConsumer(AsyncWebsocketConsumer):
         return Room.objects.filter(id=room_id, members__id=user_id).exists()
 
     @sync_to_async
-    def save_message(self, room_id, user, message):
+    def get_media(self, media_id):
+        return Media.objects.filter(id=media_id).first()
+
+    @sync_to_async
+    def save_message(self, room_id, user, message, media):
         room = Room.objects.get(id=room_id)
 
-        return Message.objects.create(room=room, sender=user, content=message)
+        return Message.objects.create(
+            room=room, sender=user, content=message if message else "", media=media
+        )
