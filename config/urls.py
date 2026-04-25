@@ -20,6 +20,7 @@ from django.urls import path, include
 from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView
 from django.conf import settings
 from django.conf.urls.static import static
+from users.views import CustomLoginView, CustomTokenRefreshView
 
 urlpatterns = [
     path("admin/", admin.site.urls),
@@ -29,9 +30,15 @@ urlpatterns = [
         SpectacularSwaggerView.as_view(url_name="schema"),
         name="swagger-ui",
     ),
+    path("api/auth/login", CustomLoginView.as_view(), name="rest_login"),
+    path(
+        "api/auth/token/refresh",
+        CustomTokenRefreshView.as_view(),
+        name="token_refresh",
+    ),
+    path("api/", include("users.urls")),
     path("api/auth/", include("dj_rest_auth.urls")),
     path("api/auth/registration/", include("dj_rest_auth.registration.urls")),
-    path("api/", include("users.urls")),
     path("api/", include("chat.urls")),
 ]
 urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
